@@ -1,12 +1,14 @@
 # HANDOFF — GeotechStaffEngineer (current state, read this first)
 
-**Last updated: 2026-11-19** (aec-agent-core and aec-document-review 1.3.1 with planlens 0.18.0: the first block of section 0a-current; before it, 1.3.0 with planlens 0.17.0 and, before that, release 5.36.0 with geotech-references 1.8.0, planlens 0.16.0 and the shared core `aec-agent-core` 1.1.0, item 0 of "Where things stand"; 5.35.0, with Document Review alone as `aec-document-review` 0.1.0, is item 0a; open work is in `BACKLOG.md`). This is the authoritative handoff for a fresh LLM
+**Last updated: 2026-12-01** (planlens 0.18.1: the first line of section 0a-current; before it, aec-agent-core and aec-document-review 1.3.1 with planlens 0.18.0: the first block of section 0a-current; before it, 1.3.0 with planlens 0.17.0 and, before that, release 5.36.0 with geotech-references 1.8.0, planlens 0.16.0 and the shared core `aec-agent-core` 1.1.0, item 0 of "Where things stand"; 5.35.0, with Document Review alone as `aec-document-review` 0.1.0, is item 0a; open work is in `BACKLOG.md`). This is the authoritative handoff for a fresh LLM
 session (any model). The older `HANDOFF_2026-06-14.md` is kept only for the
 detailed Phase-E history; this file supersedes it.
 
 ---
 
 ## 0a-current. PICKUP LIST (2026-10-15, supersedes everything below)
+
+**planlens 0.18.1 (2026-12-01, on the owner's word "yes, you can release"):** a decimal comma read whole with `Document.quantities(decimal=",")` (a user's report); tag `v0.18.1`, its suite green on GitHub (run 46789772521), on PyPI. No tool specification and no pin moved: Document Review 1.3.1 keeps `planlens==0.18.0`, and the block below is still the state of the app and Document Review. The tool's option is PL-49.
 
 **State after aec-agent-core and aec-document-review 1.3.1 with planlens 0.18.0 (2026-11-19; replace this block at the next release).**
 - **What was released, on the owner's word of 2026-11-19 ("yes to release"):** planlens 0.18.0 (tag `v0.18.0` in its repository; its suite green on the release commit, run 44539862612), then aec-agent-core and aec-document-review 1.3.1 as one unit (one tag `aec-v1.3.1`). Document Review 1.3.1 pins `aec-agent-core==1.3.1` and `planlens==0.18.0`. The number is 1.3.1 on the owner's word: "1.4" is kept for the release that follows brief 9's measurements. Release note: `module_work/aec_1_3_1/RELEASE_NOTE.md` (for testers, for the host's administrator, for developers, for the maintainer, the planlens half, the reviews, known limits). The geotech app stays 5.36.0 on PyPI; master's `aec-agent-core==1.3.1` pin moved only because `test_wheels.py` keeps it equal to the core's version.
