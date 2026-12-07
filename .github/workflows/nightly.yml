@@ -10,6 +10,10 @@ on:
   schedule:
     - cron: "17 5 * * *"   # 05:17 UTC every day
   workflow_dispatch:
+  push:
+    # A branch pushed as nightly/<name> runs this workflow on demand: a
+    # session without a GitHub sign-in cannot start workflow_dispatch.
+    branches: ["nightly/**"]
 
 concurrency:
   group: nightly-${{ github.ref }}
@@ -84,4 +88,15 @@ jobs:
         # and rebalances, so a few multi-minute slope and FEM tests do not
         # leave the other workers idle at the end. The root conftest gives
         # each worker its own temp dir.
-        run: pytest -n auto --dist worksteal -q --tb=short --durations=20
+        # The output also goes to a file, for the next step; pipefail keeps
+        # pytest's exit code the step's.
+        shell: bash
+        run: |
+          set -o pipefail
+          pytest -n auto --dist worksteal -q --tb=short --durations=20 2>&1 | tee "$RUNNER_TEMP/pytest.log"
+
+      - name: Name the failed tests
+        # As in tests.yml (INF-81): a job's log needs a signed-in reader, its
+        # annotations do not; this prints the failed tests as annotations.
+        if: failure()
+        run: python .github/scripts/name_failed_tests.py "$RUNNER_TEMP/pytest.log"
