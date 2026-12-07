@@ -232,8 +232,12 @@ def _load(run_dir: str) -> Optional[Dict[str, Any]]:
 #: address, shared by every model of a family, the model under test and the
 #: parent's judge alike. A forked child must not reuse them.
 _CLIENT_CACHES = (
+    # langchain-anthropic 1.9 moved the sync cache from
+    # _get_default_httpx_client to _get_cached_httpx_client; both are
+    # listed, and the one a version lacks is skipped.
     ("langchain_anthropic._client_utils",
-     ("_get_default_httpx_client", "_get_default_async_httpx_client")),
+     ("_get_default_httpx_client", "_get_cached_httpx_client",
+      "_get_default_async_httpx_client")),
     ("langchain_openai.chat_models._client_utils",
      ("_cached_sync_httpx_client", "_cached_async_httpx_client")),
 )

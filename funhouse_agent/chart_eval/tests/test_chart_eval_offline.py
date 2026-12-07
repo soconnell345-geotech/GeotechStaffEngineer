@@ -601,12 +601,16 @@ def test_a_child_drops_the_clients_it_inherits():
     inherited = model._client                 # made before the fork
     same, clients = runner.model_for_child(model)
     assert same is model and clients["rebuilt"] is False
-    assert lca._get_default_httpx_client.cache_info().currsize == 0
+    # the lru_cache itself: _get_default_httpx_client up to
+    # langchain-anthropic 1.8, _get_cached_httpx_client from 1.9
+    cache = getattr(lca, "_get_cached_httpx_client",
+                    lca._get_default_httpx_client)
+    assert cache.cache_info().currsize == 0
     assert lca._get_default_httpx_client(base_url=url, timeout=30) \
         is not shared
     assert model._client is not inherited     # built again on first use
     assert "ClientModel._client" in clients["dropped"]
-    assert ("langchain_anthropic._client_utils._get_default_httpx_client"
+    assert (f"langchain_anthropic._client_utils.{cache.__name__}"
             in clients["dropped"])
 
 
