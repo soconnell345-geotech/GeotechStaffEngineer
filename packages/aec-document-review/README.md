@@ -119,8 +119,19 @@ working folder's).
 | `GEOTECH_TURN_MAX_IMAGE_CALLS` | A number: the most images one turn, helpers included, may send to the model for a reading; past it a look is refused and the turn finishes with what it read (unset or `0`: no ceiling; the count is kept in the turn's record either way) |
 | `GEOTECH_PLOT_CODE_KERNEL_LAYER` | Only where plotting code is on (`GEOTECH_PLOT_CODE`), on Linux. `1`: the process the plotting box runs code in also puts on what the host's kernel offers (no new privileges, Landlock file and TCP rules, a seccomp filter), and the result says which parts went up (`box.kernel_layer`). `require`: the same, and where the file rules cannot go up the box runs no code and says why. Unset or `0`: the box as it was; any other value: the box runs no code. A host's own setting: the review suite does not clear it between arms. What a host offers: `python -m aec_agent_core.plot_box.kernel_probe` (off by default; not checked on a tester host yet) |
 | `GEOTECH_PROMPTER_MAX_RETRIES`, `GEOTECH_VISION_CALL_TIMEOUT_S`, `GEOTECH_VISION_SLOT_WAIT_S` | The model client's quick retries (default 1), the seconds before a page reading is given up and asked once more (default 90), and the seconds a look waits for a free reading slot (default 600; 0 = no bound) |
+| `GEOTECH_REVIEW_MAX_MODEL_CALLS` | The model calls one request may make before the last one must answer (default 40) |
+| `GEOTECH_STEP_CAP_ANSWER` | `1`: a turn stopped at its step cap answers from what it gathered, in one last call with no tools (off by default) |
+| `GEOTECH_CITED_PAGES` | What an answer that cites pages no tool opened gets: unset, recorded only; `note` (or `1`), a note on the answer; `retry`, the model told once, then a note if still needed |
+| `GEOTECH_CITED_DOCUMENTS` | What an answer or a deliverable that cites a document nothing in the conversation looked up gets: unset, recorded only; `note` (or `1`), a note on the answer and a line in the writer's result; `retry`, as `note`, and the model told once before the answer goes out |
+| `GEOTECH_VISION_BUSY_TRIES` | How many times in all a reading refused as busy (429, 5xx, overloaded, a dropped connection) is asked, the wait doubling from 2 s (default 3) |
+| `GEOTECH_VISION_MAX_INFLIGHT`, `GEOTECH_VISION_MAX_PER_CONVERSATION` | Readings in flight at once in the process (default 8), and in one conversation (default 0: no cap of its own; a freed slot goes to the conversation with the fewest in flight) |
+| `GEOTECH_VISION_REPEAT_CACHE` | `0`: a reading identical to one made earlier in the conversation (same file, page, view and prompt) is made again instead of returned again (on by default) |
+| `GEOTECH_VISION_INLINE_KEEP` | How many of the newest images each model call carries (default 2, at least 1; set 1 where a gateway refuses a call as too large) |
+| `GEOTECH_VISION_BUDGET` | The image size a look is rendered at, by budget name (default: what the model was measured to take, else `openai-high`; `none`: the fixed sizes of before) |
+| `GEOTECH_PLOT_CODE_SECONDS`, `GEOTECH_PLOT_CODE_MAX_SECONDS`, `GEOTECH_PLOT_CODE_MEMORY_MB`, `GEOTECH_PLOT_CODE_AT_ONCE` | Only where plotting code is on (`GEOTECH_PLOT_CODE`): the seconds one run may take (default 600, never more than the most, default 3600), its memory in MB (default 2048) and the runs at once (default 2) |
+| `GEOTECH_UPLOAD_MODE` | `ws`: files are uploaded through the page's own component over its connection, where a host refuses the browser's upload requests (the Databricks launcher sets it); default `http`, the page's own uploader |
 
-The settings in the last eleven rows are read from the environment only (on a local run a `.env` line is put there at start-up), not from the Key Vault.
+The settings in the last twenty-two rows are read from the environment only (on a local run a `.env` line is put there at start-up), not from the Key Vault.
 
 The settings keep the `GEOTECH_` names the page had before the split, so a
 deployment carries on unchanged.
