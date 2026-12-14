@@ -28,7 +28,9 @@ Then publish `module_work/backlog_dashboard/out/backlog_desk.html` with the Arti
 - **In the session that first published it:** use the same file path.
 - **From any other session:** pass `url: https://claude.ai/artifact/9M7saxwayRQ6c7v1TeDjyQ`. Read the artifact first, as the tool requires.
 
-Omit `capabilities` on a republish so the stored `{db, user}` declaration carries forward. The saved answers live in the artifact's database, so they survive every republish.
+Omit `capabilities` on a republish so the stored `{db, user}` declaration carries forward.
+
+**With the `claude-artifacts` publishing tools (from 2026-12-14):** `out/backlog_desk.html` is a fragment, and these tools want a whole page. Wrap it in the live page's first line (the `<!doctype html>...<body>` skeleton, `read_artifact` with `limit` 1 shows it) and end it with `</body></html>`, as `out/backlog_desk_page.html`; take `version` from `get_artifact`, then `publish_files` it as `index.html` with that `base_version`. The answers are read with `db_list` (collection `responses`) and folded with `db_write`. The saved answers live in the artifact's database, so they survive every republish.
 
 ## Reading the owner's answers (start of every session)
 
