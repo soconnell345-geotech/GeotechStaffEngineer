@@ -3,6 +3,7 @@
     python module_work/backlog_dashboard/keeper_view.py maintainer
     python module_work/backlog_dashboard/keeper_view.py developer
     python module_work/backlog_dashboard/keeper_view.py owner
+    python module_work/backlog_dashboard/keeper_view.py dr
     python module_work/backlog_dashboard/keeper_view.py --check
 
 BACKLOG.md stays the one list. This prints a view of it and writes nothing:
@@ -11,11 +12,14 @@ items cite. The item text itself is in BACKLOG.md.
 
 Who keeps an item is read from BACKLOG.md section 0 (a):
 - the line "By section" gives each section's keeper;
-- four lines list the exceptions by id: kept by the maintainer, kept by the
-  developer's sessions, shared, the owner's own.
-A shared item is printed for both the maintainer and the developer, marked
-"shared". ``--check`` fails when a listed id is not open, when an id is in
-two lists, or when an open item has no keeper.
+- six lines list the exceptions by id: kept by the maintainer, kept by the
+  developer's sessions, kept by the DR Maintainer (Document Review and the
+  core, since hand-over 01 of 2026-12-02, BACKLOG INF-89), shared by the
+  maintainer and the developer, shared by the maintainer and the DR
+  Maintainer, the owner's own.
+A shared item is printed for both its keepers, marked "shared". ``--check``
+fails when a listed id is not open, when an id is in two lists, or when an
+open item has no keeper.
 """
 import argparse
 import pathlib
@@ -30,12 +34,19 @@ ITEM = re.compile(r"^- \*\*([A-Z]{2,3}-\d{2,3})\*\* \[([A-Za-z]+)\]((?: \[[a-z]+
 ANY_ID = re.compile(r"\b([A-Z]{2,3}-\d{2,3})\b")
 SECTION = re.compile(r"^## (\d+)\. (.+)$")
 # The start of each exceptions line in section 0 (a), and the keeper it gives.
+# The more specific start first: a line is taken by the first that fits.
 LISTS = (
     ("- **Kept by the maintainer", "maintainer"),
     ("- **Kept by the developer", "developer"),
+    ("- **Kept by the DR Maintainer", "dr"),
+    ("- **Shared between the maintainer and the DR Maintainer", "shared_dr"),
     ("- **Shared", "shared"),
     ("- **The owner's own", "owner"),
 )
+# Who works on an item each list gives.
+KEEPS = {"maintainer": ("maintainer",), "developer": ("developer",),
+         "dr": ("dr",), "shared": ("maintainer", "developer"),
+         "shared_dr": ("maintainer", "dr"), "owner": ("owner",)}
 # Read from the "By section" line; these are used only if that line is absent.
 DEFAULTS = {1: "owner", 2: "maintainer", 3: "maintainer", 4: "maintainer",
             5: "maintainer", 6: "developer", 7: "developer", 8: "developer",
@@ -59,6 +70,7 @@ def read(backlog=BACKLOG):
             for start, keeper in LISTS:
                 if line.startswith(start):
                     lists[keeper] = ANY_ID.findall(line.split(":**", 1)[-1])
+                    break
             if line.startswith("- **By section:**"):
                 defaults = {}
                 for clause in line.split(":**", 1)[1].split(";"):
@@ -75,7 +87,7 @@ def read(backlog=BACKLOG):
 
 
 def keepers(items, lists, defaults):
-    """id -> keeper ('maintainer', 'developer', 'shared', 'owner' or None)."""
+    """id -> keeper (a key of :data:`KEEPS`, or None)."""
     listed = {}
     for keeper, ids in lists.items():
         for i in ids:
@@ -107,10 +119,10 @@ def problems(backlog=BACKLOG):
 def view(keeper, backlog=BACKLOG):
     items, names, lists, defaults = read(backlog)
     who = keepers(items, lists, defaults)
-    mine = [it for it in items if who[it["id"]] in (keeper, "shared" if keeper != "owner" else keeper)]
+    mine = [it for it in items if keeper in KEEPS.get(who[it["id"]], ())]
     label = {"maintainer": "the maintainer", "developer": "the developer's sessions",
-             "owner": "the owner"}[keeper]
-    shared = sum(1 for it in mine if who[it["id"]] == "shared")
+             "dr": "the DR Maintainer", "owner": "the owner"}[keeper]
+    shared = sum(1 for it in mine if len(KEEPS[who[it["id"]]]) > 1)
     out = [f"# Open items kept by {label}: {len(mine)}"
            + (f" ({shared} of them shared)" if shared else ""), "",
            "A view of `BACKLOG.md`, printed by "
@@ -126,7 +138,7 @@ def view(keeper, backlog=BACKLOG):
             if it["section"] != section:
                 section = it["section"]
                 out.append(f"**Section {section}. {names.get(section, '')}**")
-            mark = " (shared)" if who[it["id"]] == "shared" else ""
+            mark = " (shared)" if len(KEEPS[who[it["id"]]]) > 1 else ""
             out.append(f"- {it['id']}{mark}: {it['title']}")
         out.append("")
     if keeper != "owner":
@@ -147,7 +159,7 @@ def view(keeper, backlog=BACKLOG):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("keeper", nargs="?", choices=("maintainer", "developer", "owner"))
+    ap.add_argument("keeper", nargs="?", choices=("maintainer", "developer", "dr", "owner"))
     ap.add_argument("--check", action="store_true")
     ap.add_argument("--backlog", type=pathlib.Path, default=BACKLOG)
     args = ap.parse_args()
