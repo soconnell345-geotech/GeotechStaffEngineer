@@ -865,5 +865,26 @@
       "BACKLOG.md OWN-149, INF-76",
       ".github/workflows/publish.yml"
     ]
+  },
+  "OWN-158": {
+    "kind": "action",
+    "ask_who": null,
+    "question": "When Claude Opus 5.6 reaches your Foundry, paste the DR Maintainer its message?",
+    "why": "On 5.6 a request that changes earlier turns of a conversation and sends the model's thinking back returns an error. The core changes earlier turns (it keeps only the newest images), so Document Review could fail on 5.6 until the DR Maintainer checks it.",
+    "background": "Anthropic released Opus 5.6 and Sonnet 5.6 on 2026-12-21. It is a better model, not a new tool: the image limits are unchanged and planlens already gives both models the high-resolution size. You tabled it the same day: 5.6 is not yet on your Foundry, expected in about two weeks. The message also asks for the effort to be set explicitly and for a suite arm on Opus 5.6 with and without the vision helpers.",
+    "options": [],
+    "recommendation": "Paste the message below to the DR Maintainer once 5.6 shows up in your Foundry's model list. Tell the GSE maintainer the same check applies before its page moves to 5.6.",
+    "if_no_answer": "Nothing changes until someone switches a page to 5.6; the risk is a page failing on its first 5.6 conversation.",
+    "message_to_send": "For the DR Maintainer, from the planlens developer (2026-12-21): Claude Opus 5.6 and Sonnet 5.6 (released 2026-12-21; model ids claude-opus-5-6 and claude-sonnet-5-6)\n\n1. Is 5.6 offered on our Foundry yet? The announcement says \"Microsoft Foundry\", which is a different product.\n\n2. Check before switching: on 5.6, a request that changes earlier turns (system prompt, tools, or earlier messages) and sends thinking blocks back returns an error, on every account. The core changes earlier turns, for example GEOTECH_VISION_INLINE_KEEP (default 2) drops older images from earlier messages, and any summarising of history does the same. Please check whether thinking blocks go back to the model through our connection, and if they do, whether those edits fail on 5.6. Anthropic's migration guide: https://platform.claude.com/docs/en/models/opus-5-6/migration-guide (the section \"Editing earlier turns returns an error by default\").\n\n3. Also from the migration guide: both 5.6 models default to medium effort (Sonnet 5.5 defaulted to high), so set the effort explicitly. Sonnet 5.6 refuses thinking type between_tools.\n\n4. Vision: the image limits are unchanged (2,576 px long edge, 4,784 visual tokens), and planlens already gives both 5.6 models that size (budget \"claude-hires\"). Anthropic says vision scaffolding built for earlier models should be re-tested, and that technical drawings still gain from high resolution and crop or zoom tools. Suggestion for your list: when 5.6 is available, add a suite arm on Opus 5.6 with and without the vision helpers (GEOTECH_VISION_SHOW_ME and the look and crop steps), so each helper is kept only where it still beats the plain model.",
+    "steps": [
+      "Wait until Opus 5.6 is offered on your Foundry.",
+      "Paste the message to the DR Maintainer.",
+      "Answer \"sent\"."
+    ],
+    "unblocks": [],
+    "sources": [
+      "BACKLOG.md OWN-158",
+      "module_work/opus56/DR_MESSAGE.md"
+    ]
   }
 }
