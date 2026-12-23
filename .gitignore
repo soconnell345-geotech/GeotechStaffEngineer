@@ -48,3 +48,7 @@ charxiv_data*
 # Sample calc packages built by docs/examples/build_sample_packages.py
 # (GM-328): rebuilt on demand, never committed (OWN-144)
 docs/examples/out/
+
+# The ISSMGE Technical Lexicon: internal use only, never committed (owner, 2026-12-23; BACKLOG REF-120)
+issmge_lexicon*.json
+issmge-lexicon/
