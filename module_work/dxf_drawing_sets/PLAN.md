@@ -1,112 +1,117 @@
-# Drawing sets as DXF: a plan (BACKLOG GM-357)
+# Drawing sets as DXF, with planlens as the home: a plan (BACKLOG PL-53, GM-357)
 
-Written 2026-12-24 at the owner's request ("Can my GSE harness draw like this?"). A plan only: nothing is built. The work is the GSE maintainer's (the app's `dxf_export` and its tools), with one part for the DR Maintainer (the plotting box, in the core) and none for planlens.
+Written 2026-12-24 at the owner's request ("Can my GSE harness draw like this?"). Rewritten 2026-12-26 on the owner's word: the drawing engine moves to planlens, so Document Review can draw too and the visual testing is done here. A plan only: nothing is built yet.
 
 ## What prompted it
 
-A post on X of 2026-12-23 (the owner has the link) reports that Claude Opus 5.6 produced a six-sheet architectural set for a two-storey house as one editable DXF: floor plans, a roof plan, four elevations, building sections, door and window schedules. The model wrote Python that drew all 13,747 objects with real layers, blocks and dimensions, never opening a CAD program, then scripted its own checks (1,479 of them, such as door swings and bathroom clearances). It took about 4 hours and about $25 of API tokens. The post names no library (ezdxf is a guess) and shares no prompt or code. X refused our fetch (HTTP 402), so these facts come from the session that read the post, not from the post itself.
+A post on X of 2026-12-23 (the owner has the link) reports that Claude Opus 5.6 produced a six-sheet architectural set for a two-storey house as one editable DXF: floor plans, a roof plan, four elevations, building sections, door and window schedules. The model wrote Python that drew all 13,747 objects with real layers, blocks and dimensions, never opening a CAD program, then scripted its own checks (1,479 of them, such as door swings and bathroom clearances). It took about 4 hours and about $25 of API tokens. The post names no library and shares no prompt or code. X refused our fetch (HTTP 402), so these facts come from the session that read the post.
 
-## The short answer: partly, already
+## Where things stand
 
-The app has drawn DXF sheets since 5.36.0 (GM-313, `dxf_export/DESIGN.md`, "Drawing sheets"):
-
+The GSE app has drawn DXF sheets since 5.36.0 (GM-313, `dxf_export/DESIGN.md`, "Drawing sheets"):
 - Fixed code takes a typed description (`drawing_sheet/1`: outlines with hatch, lines, bars, dimensions, callouts, notes, one table, the title block, the sheet) and builds one ezdxf document.
-- That document is saved as the DXF (named `GSE-...` layers, real DIMENSION, HATCH and LEADER entities, a clean audit) and rendered by ezdxf's own drawing add-on to a one-page vector PDF and a PNG. The lettering needs no system font, which was tested with a read-only home folder.
-- The code chooses the scale (1:1 to 1:1000) and refuses a sheet that does not fit. Text heights, layers and the stamp "CALCULATION SKETCH - NOT FOR CONSTRUCTION" are fixed by the code.
-- Tools: `draw_wall_section` (the reinforced wall from GM-312) and `draw_sheet` (any typed description). A calc package can end with its sheets (`sheets=`).
-- Matplotlib figures exist for the subsurface: `subsurface_profile`, `plot_plan_view` and `plot_cross_section` (PNG for reports).
+- The document is saved as the DXF (named layers; real DIMENSION, HATCH and LEADER entities; a clean audit) and rendered by ezdxf's drawing add-on to a one-page vector PDF and a PNG.
+- The code chooses the scale and refuses a sheet that does not fit. Text heights, layers and the stamp are fixed by the code.
+- Tools: `draw_wall_section` and `draw_sheet`; a calc package can end with its sheets.
 
-What the post did that the app does not:
-1. The model wrote the drawing code itself, so it could draw anything.
-2. It made a set of many sheets.
-3. It checked its own drawing with a script of rules before handing it over.
+The engine is about 1,650 lines (`drawing.py`, `sheet.py`, `render.py`, `_fonts.py`) and imports nothing else of the app. The wall section's layout rules (`wall_section.py`, about 720 lines) are geotechnical and stay in the app. Both repositories are MIT and the owner's, so the code can move.
 
-The app draws one sheet of one kind (a wall section) from data. The model gives data, not code, and the checks are in the code's tests, not in a report returned with each drawing.
+## The decision and why
 
-## Two routes
+The engine moves to planlens, as its own part, `planlens/draw/`:
+- **A second user.** Document Review can draw as well as mark up.
+- **Visual testing here.** Every sheet is rendered and looked at in the developer's sessions.
+- **No new install.** It uses only libraries both apps already have on Foundry (ezdxf and PyMuPDF are planlens dependencies), plus free font files.
+- **Reuse.** It draws on what planlens already has:
+  - the DXF reader, for the read-back check;
+  - the plan markups' symbols and legends;
+  - the fit from survey coordinates (`plan_marks.fit_frame`);
+  - units and scales;
+  - draw-then-look;
+  - the host layer both apps plug into.
+- **Not a separate package.** A separate package would need another Foundry mirror and another pin in each app, plus a PyPI project, repository, test run and release process of its own. `planlens/draw/` is kept so that no reading code imports it. If drawing ever grows into a product of its own, splitting it out is a move, not a rewrite.
 
-**A. Typed descriptions, drawn by fixed code (what GM-313 does).** The model gives the geometry and labels; the code draws to the firm's rules.
-- For: works with plotting code off (the default everywhere); every sheet meets the same standard; the checks are code, so they run every time.
-- Against: each new kind of drawing needs a description type and layout rules.
+The cost: every drawing fix is a planlens release that both apps feel (0.19.0 showed how). The rules since then handle it: a new tool is shown only to a host that asks, and the apps' planlens-facing tests run before every tag.
 
-**B. The model writes ezdxf code (the post's route), in the plotting box.**
-- For: anything can be drawn, with no new code per drawing type.
-- Against: the plotting box is off by default, and its trial is the owner's decision (OWN-133, OWN-157). The box would also need `ezdxf` added to its allowed libraries and `.dxf` to its writable files (`plot_box/child.py`: `ALLOWED_IMPORTS`, `WRITE_EXTENSIONS`; the core, so the DR Maintainer's). Standards and checks then depend on what the model writes.
+## Security
 
-**Recommendation.** Build the first geotechnical deliverables by route A, because they come from data the app already holds (borings from report ingest's DIGGS files, layers from the logs, foundation designs from the modules). Run route B as a measured comparison once the box trial is allowed: the same drawings, scored by the same checks. That follows the owner's rule to measure the plain model first and keep code only where it beats it. Route B is the plain model here, and it may win on drawings route A has no description for.
+The plotting-code problems came from running Python the model wrote. This engine runs none: the model sends a description as data, and fixed code draws it, as planlens' plan markups already do on Foundry.
 
-## Is ezdxf on Foundry?
+What a description-taking tool must still do, as the app's version does and planlens will keep doing:
+- **Limits.** At most 2,000 items, 20,000 points in all, 300 characters a note, and coordinates within 10 km. A request over them is refused, not drawn.
+- **Strict input.** An unknown key is refused by name.
+- **Files.** It writes only its own DXF, PDF and PNG, in the host's working folder, and never over a file already there: it takes the next free name, as email attachments do since 0.20.1. Today's app version overwrites, which GM-313 noted and did not fix.
+- **Plain output.** Only lines, text, dimensions, hatches, leaders and blocks: no embedded objects. A DXF holds no macros.
+- **Input files.** Base plans the user gives (DXF or PDF) are read by planlens' existing readers, which already take untrusted files.
 
-Almost certainly already: planlens lists `ezdxf>=1.4` among its core dependencies (not an extra), and planlens runs on Foundry in both apps. ezdxf is on conda-forge (1.4.2, MIT), for a library list that takes no PyPI packages. The drawing add-on's PDF output uses PyMuPDF, which planlens also requires.
+The post's route, with the model writing ezdxf code, is dropped from this plan. Letting ezdxf into the plotting box would widen exactly the gap the owner's open question about the box's kernel layer is about (OWN-157): ezdxf reads and writes files, and one add-on starts an outside program. The owner may still ask for it as an experiment later.
 
-To confirm, with no model cost (the GSE maintainer, in its Foundry copy):
-1. `import ezdxf; ezdxf.__version__` in the app's environment.
-2. Call `draw_wall_section` once on the example description from GM-313's tests, then open the DXF, the PDF and the PNG. The notes here record no run of the drawing layer on Foundry, and its fonts and rendering are the part most likely to differ on a host.
+The risk that is left is professional, not technical: a CAD sheet looks authoritative. The checks and each app's stamp are the guard.
 
-## The drawing tool (route A, extended)
+## What planlens will offer
 
-Extend `draw_sheet`'s description (`drawing_sheet/2`; `/1` keeps drawing as it does) with what plans and profiles need:
+**The engine (`planlens/draw/`).**
+- `sheet/1`: the app's `drawing_sheet/1`, drawn identically, so the app's wall sections come out unchanged.
+- The host sets what is the app's, not planlens': the layer-name prefix (the app's is `GSE-`), the stamp text (the app's is "CALCULATION SKETCH - NOT FOR CONSTRUCTION"), the default sheet and the title block's fixed fields.
+- The lettering: today's comes from the plotting library's font, which planlens does not require, so planlens ships the DejaVu Sans font files itself (their licence allows it).
 
-- **Site coordinates.** Model space in the site's own coordinates and units (what a surveyor's CAD file uses), so the DXF lays over the survey base file in CAD. Today's layer draws in millimetres at true size, which suits a wall section; a plan in feet or metres of site coordinates needs that choice made once.
-- **Symbols as blocks:** boring, CPT, test pit, monitoring well, each existing or proposed, as DXF blocks with attributes (ID, ground elevation, depth). Inserted blocks are what CAD users expect and what the post's "blocks" means.
-- **Plan furniture:** a north arrow, coordinate ticks or a grid, a legend built from the symbols used, and a scale bar.
-- **Profile furniture:** an elevation axis (elevation up, per the owner's figure rule), the horizontal station, a stated vertical exaggeration when it is not 1, and boring sticks with SPT N or other test values.
-- **Scales:** the US engineering scales (1" = 20', 40', 50', 100') beside the metric ratios.
-- **Sets:** one DXF per sheet plus one PDF of all sheets, with sheet numbers and an index in the title blocks. This is simpler than paper-space layouts, which the layer avoids on purpose, so every CAD program opens the file the same way.
+**Plans.**
+- Model space in the site's own coordinates and units (what a surveyor's CAD file uses), so the DXF lays over the survey base file.
+- Symbols as DXF blocks with attributes (ID, ground elevation, depth), drawn from the plan markups' glyphs, so a symbol looks the same on a marked-up PDF and on a sheet. Which glyph means a boring is the host's word, not planlens'.
+- A north arrow, coordinate ticks or a grid, a legend built from the symbols used, and a scale bar.
+- US engineering scales (1" = 20', 40', 50', 100') beside the metric ratios.
 
-It returns the DXF, the PDF and the PNG (as today), plus a `checks` list (below).
+**Profiles.**
+- An elevation axis (elevation up), the horizontal station, and the vertical exaggeration stated when it is not 1.
+- Vertical sticks at stations with values beside them (a boring's SPT N, for example), and boundaries between them, solid where given and dashed where inferred.
 
-## The self-check, before anything is handed over
+**Sets.** One DXF per sheet and one PDF of all sheets, with sheet numbers and an index in the title blocks. No paper-space layouts, so every CAD program opens a sheet the same way.
 
-Every drawing tool runs its checks after drawing and returns them by name, each passed or failed with the numbers. A failed check refuses the sheet, or warns by name where the drawing is still usable. Nothing fails silently.
+**The host tool.** `planlens.review` gets a drawing tool, shown only to a host that asks (`toolkit_options={"drawing": True}`), so no app's tool specification moves until it opts in. It returns the DXF, the PDF, the PNG and the checks.
 
-Checks for any sheet:
-- a clean ezdxf audit;
-- every entity on a named layer;
-- every text at least 2.5 mm high on the printed sheet;
-- no two labels overlapping (their boxes);
-- everything inside the drawing area;
-- the scale bar the length the scale says;
-- the legend listing every symbol used and nothing else;
-- the title block's fields filled.
+## The checks, before anything is handed over
 
-Checks for a boring location plan:
-- every boring in the data drawn once, at its coordinates (to 0.1 % of the sheet's width), labelled with its own ID;
-- existing and proposed borings drawn differently.
+Each drawing runs its checks and returns them by name in `checks`, each passed or failed with its numbers. A failed check refuses the sheet, or warns by name where the drawing is still usable. Nothing fails silently.
 
-Checks for a profile:
-- each boring's stick at its station, its top at its ground elevation;
-- each layer boundary at the elevation its log gives, at each boring;
-- groundwater at the logged level;
-- boundaries between borings marked as inferred (dashed), and the interpolation rule stated in the notes. How layers are joined between borings is a judgement, and the owner's rules want it stated, not hidden.
+- **Any sheet:**
+  - a clean ezdxf audit;
+  - every entity on a named layer;
+  - every text at least 2.5 mm high on the printed sheet;
+  - no two labels overlapping;
+  - everything inside the drawing area;
+  - the scale bar the length the scale says;
+  - the legend listing every symbol used and nothing else;
+  - the title block's fields filled.
+- **A plan:**
+  - every symbol in the description drawn once, at its coordinates (to 0.1 % of the sheet's width), labelled with its own ID;
+  - existing and proposed drawn differently, when the host marks them.
+- **A profile:**
+  - each stick at its station, its top at its stated elevation;
+  - each boundary at the elevation given at each stick;
+  - inferred boundaries dashed, and the joining rule stated in the sheet's notes. How layers join between borings is a judgement, and the owner's rules want it stated.
+- **Read-back:** planlens' own DXF reader reopens the file and its layers, texts and blocks are compared with the description: the file a CAD user will open, read by other code.
+- **The look:** where the host has a look, the PNG is looked at last (draw, then look, as plan markups are since 0.19.0). It is the last step, not the check.
 
-Two more looks after the checks:
-- **Read back by planlens.** planlens reads the DXF the tool wrote (its own `dxf` reader) and its layers, texts and inserted blocks are compared with the description. This is other code reading the file a CAD user will open.
-- **The model looks at the PNG** (draw, then look, as planlens' plan markups do). This is the last step, not the check.
+## Who does what
 
-## First deliverables, in order
-
-1. **Boring location plan.** Inputs: the borings and their coordinates from report ingest's DIGGS file, or a table; optionally the site outline and features from a DXF or PDF the user gives (planlens reads both). This complements planlens' plan markups (PL-50), which mark borings onto an existing PDF plan: the DXF plan is for when there is no base plan, or the user wants it in CAD.
-2. **Subsurface profile along a line through borings.** It draws from the same data the `subsurface_profile` and `plot_cross_section` tools take, so the report's figure and the CAD sheet show the same layers. A check compares the two.
-3. **Pile or footing layout plan.** Inputs: the foundation modules' results (pile coordinates, footing sizes), with dimensions, grid lines and a schedule table.
-
-Later: slope sections from `slope_stability` geometry (the purpose `dxf_export` was first written for), and support-of-excavation plans.
-
-## Phases
-
-| Phase | Who | What | Model cost |
+| Phase | Who | What | Release |
 |---|---|---|---|
-| 0 | GSE maintainer | Confirm ezdxf and one `draw_wall_section` run on Foundry; open the three files | none |
-| 1 | GSE maintainer | Boring location plan: the description, block symbols, site coordinates, its checks, the planlens read-back; tests with made-up borings | none in tests |
-| 2 | GSE maintainer | Profile sheet, and the check that it agrees with the PNG figure | none in tests |
-| 3 | GSE maintainer | Sets of sheets (numbering, index, one PDF) and the pile or footing layout | none in tests |
-| 4 | DR Maintainer, then GSE maintainer | Only on the owner's word for the plotting box trial: ezdxf and `.dxf` allowed in the box, then the plain model writing ezdxf code against route A on about five drawings, scored by the same checks | paid, on Foundry |
+| 0 | GSE maintainer | One `draw_wall_section` run on Foundry, the three files opened: confirms ezdxf, the fonts and the rendering on the host before the port (no model cost) | none |
+| 1 | Developer (planlens) | Port the engine, drawing `drawing_sheet/1`'s sheets identically: GM-313's own tests ported, plus a picture-by-picture comparison with the app's output on its fixtures. Host-set names and stamp; the font file; the next free file name; the checks and the read-back; the host tool behind its opt-in | planlens 0.22.0, on the owner's word; no specification moves |
+| 2 | Developer | Plans: site coordinates, symbol blocks, north arrow, grid, legend, US scales, the plan checks | planlens 0.22.x or 0.23.0 |
+| 3 | Developer | Profiles and sets of sheets, with their checks | the next planlens |
+| 4 | GSE maintainer | Move the app's planlens pin (from 0.16.0, skipping 0.19.0); point `draw_sheet` and `draw_wall_section` at planlens; keep `wall_section.py`; its own tests pass, then delete its copy of the engine. Then the geotech drawings on top: a boring location plan from report ingest's DIGGS borings, a profile from the logs (agreeing with the `subsurface_profile` figure), a pile or footing layout from the modules' results | its own build |
+| 5 | DR Maintainer | Document Review opts in (`toolkit_options`), its core binding passes the tool on, and its suite gets a drawing task | its own build |
+
+The developer's visual testing covers every phase in planlens: each new kind of sheet is rendered and looked at, tests use made-up values only, and the owner's real drawings are used only for checks on this laptop, never committed.
+
+The GSE maintainer's phase 4 changes what its model is shown only if it takes planlens' host tool instead of keeping its own `draw_sheet` wrapper. Keeping the wrapper is the smaller step.
 
 ## Open questions for the owner
 
-1. **Who is the drawing for?** A calculation sketch (the stamp "NOT FOR CONSTRUCTION" stays on every sheet, as now) or a drawing for a report's figures? The stamp cannot be removed by design.
-2. **Units and scales:** US feet with engineering scales, metres with ratios, or both?
-3. **A firm CAD standard to follow** (layer names, title block, text styles), or the app's own `GSE-` layers?
-4. **First deliverable:** the boring location plan (recommended) or the profile?
+1. **The stamp for each app.** The GSE app keeps "CALCULATION SKETCH - NOT FOR CONSTRUCTION". What should Document Review's say, if anything?
+2. **Units and scales:** US feet with engineering scales, metres with ratios, or both? (Both is the plan's default.)
+3. **A firm CAD standard to follow** (layer names, title block, text styles), or each app's own prefix?
+4. **The first geotech drawing:** the boring location plan (recommended) or the profile?
 5. **Base plans:** will users bring a site plan (DXF or PDF) to draw on, or only coordinates?
-6. **Route B:** run the measured comparison once the plotting box trial is allowed (OWN-133)?
+6. **The release word** for planlens 0.22.0 once phase 1 is ready (as for every release).
