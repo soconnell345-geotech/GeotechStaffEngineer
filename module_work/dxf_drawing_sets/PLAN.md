@@ -51,15 +51,19 @@ The risk that is left is professional, not technical: a CAD sheet looks authorit
 ## What planlens will offer
 
 **The engine (`planlens/draw/`).**
-- `sheet/1`: the app's `drawing_sheet/1`, drawn identically, so the app's wall sections come out unchanged.
-- The host sets what is the app's, not planlens': the layer-name prefix (the app's is `GSE-`), the stamp text (the app's is "CALCULATION SKETCH - NOT FOR CONSTRUCTION"), the default sheet and the title block's fixed fields.
+Nothing in the engine is a fixed kind of drawing: plans, profiles and sections are general parts the model combines for what it is asked to draw. Which geotech drawing is built and tested first is only the order of work.
+
+- `sheet/1`: the app's `drawing_sheet/1`, drawn identically (the same geometry, text and pictures; only the layer names change, to the standard's), so the app's wall sections come out unchanged.
+- Layer names follow the US National CAD Standard (the owner's answer of 2026-12-26), the same in both apps: a discipline letter, a four-letter major group, optional minor groups and a status letter (existing or new, for example). The names come from a printed copy, never from memory: the owner's office standard if it follows the NCS and the owner sends it, otherwise the US Army Corps of Engineers' A/E/C CAD Standard (free, and written to follow the NCS; checked when it is fetched). The app's own `GSE-` names go when it switches (phase 4).
+- The host sets what is the app's, not planlens': the stamp text (the GSE app's "CALCULATION SKETCH - NOT FOR CONSTRUCTION", Document Review's "DRAFT - NOT FOR CONSTRUCTION"), the default sheet and the title block's fixed fields.
 - The lettering: today's comes from the plotting library's font, which planlens does not require, so planlens ships the DejaVu Sans font files itself (their licence allows it).
 
 **Plans.**
-- Model space in the site's own coordinates and units (what a surveyor's CAD file uses), so the DXF lays over the survey base file.
+- Model space in the site's own coordinates, in metres, so the DXF lays over a survey base file in the same frame.
 - Symbols as DXF blocks with attributes (ID, ground elevation, depth), drawn from the plan markups' glyphs, so a symbol looks the same on a marked-up PDF and on a sheet. Which glyph means a boring is the host's word, not planlens'.
 - A north arrow, coordinate ticks or a grid, a legend built from the symbols used, and a scale bar.
-- US engineering scales (1" = 20', 40', 50', 100') beside the metric ratios.
+- Metres with ratio scales only (1:100, 1:200, 1:500 and so on), as today.
+- At first from coordinates only. The engine is kept open to a user's own DXF plan as the sheet's background later (brought in as an external reference or a copied block), without a rewrite: the owner wants it flexible.
 
 **Profiles.**
 - An elevation axis (elevation up), the horizontal station, and the vertical exaggeration stated when it is not 1.
@@ -68,6 +72,8 @@ The risk that is left is professional, not technical: a CAD sheet looks authorit
 **Sets.** One DXF per sheet and one PDF of all sheets, with sheet numbers and an index in the title blocks. No paper-space layouts, so every CAD program opens a sheet the same way.
 
 **The host tool.** `planlens.review` gets a drawing tool, shown only to a host that asks (`toolkit_options={"drawing": True}`), so no app's tool specification moves until it opts in. It returns the DXF, the PDF, the PNG and the checks.
+
+**The plan markups stay.** Marking up a PDF plan the user already has (since 0.19.0) is often the better tool, and stays as it is. The drawing tool's description says which to use: mark up a plan that exists, draw a sheet that does not.
 
 ## The checks, before anything is handed over
 
@@ -84,7 +90,7 @@ Each drawing runs its checks and returns them by name in `checks`, each passed o
   - the title block's fields filled.
 - **A plan:**
   - every symbol in the description drawn once, at its coordinates (to 0.1 % of the sheet's width), labelled with its own ID;
-  - existing and proposed drawn differently, when the host marks them.
+  - existing and new on the standard's status layers, when the description marks them.
 - **A profile:**
   - each stick at its station, its top at its stated elevation;
   - each boundary at the elevation given at each stick;
@@ -97,8 +103,8 @@ Each drawing runs its checks and returns them by name in `checks`, each passed o
 | Phase | Who | What | Release |
 |---|---|---|---|
 | 0 | GSE maintainer | One `draw_wall_section` run on Foundry, the three files opened: confirms ezdxf, the fonts and the rendering on the host before the port (no model cost) | none |
-| 1 | Developer (planlens) | Port the engine, drawing `drawing_sheet/1`'s sheets identically: GM-313's own tests ported, plus a picture-by-picture comparison with the app's output on its fixtures. Host-set names and stamp; the font file; the next free file name; the checks and the read-back; the host tool behind its opt-in | planlens 0.22.0, on the owner's word; no specification moves |
-| 2 | Developer | Plans: site coordinates, symbol blocks, north arrow, grid, legend, US scales, the plan checks | planlens 0.22.x or 0.23.0 |
+| 1 | Developer (planlens) | Port the engine, drawing `drawing_sheet/1`'s sheets identically: GM-313's own tests ported, plus a picture-by-picture comparison with the app's output on its fixtures. The standard's layer names; the host-set stamp; the font files; the next free file name; the checks and the read-back; the host tool behind its opt-in | planlens 0.22.0, on the owner's word; no specification moves |
+| 2 | Developer | Plans: site coordinates, symbol blocks, north arrow, grid, legend, status layers, the plan checks | planlens 0.22.x or 0.23.0 |
 | 3 | Developer | Profiles and sets of sheets, with their checks | the next planlens |
 | 4 | GSE maintainer | Move the app's planlens pin (from 0.16.0, skipping 0.19.0); point `draw_sheet` and `draw_wall_section` at planlens; keep `wall_section.py`; its own tests pass, then delete its copy of the engine. Then the geotech drawings on top: a boring location plan from report ingest's DIGGS borings, a profile from the logs (agreeing with the `subsurface_profile` figure), a pile or footing layout from the modules' results | its own build |
 | 5 | DR Maintainer | Document Review opts in (`toolkit_options`), its core binding passes the tool on, and its suite gets a drawing task | its own build |
@@ -107,13 +113,12 @@ The developer's visual testing covers every phase in planlens: each new kind of 
 
 The GSE maintainer's phase 4 changes what its model is shown only if it takes planlens' host tool instead of keeping its own `draw_sheet` wrapper. Keeping the wrapper is the smaller step.
 
-## Open questions for the owner
+## The owner's answers (2026-12-26, on the Backlog Desk)
 
-On the Backlog Desk as OWN-159 to OWN-163; the sixth comes when phase 1 is ready.
+1. **Stamps.** The GSE app keeps "CALCULATION SKETCH - NOT FOR CONSTRUCTION"; Document Review's sheets carry "DRAFT - NOT FOR CONSTRUCTION".
+2. **Units.** Metres with ratio scales only.
+3. **Layers.** The US National CAD Standard's layer names, from a printed copy (above).
+4. **The first geotech drawing.** The boring location plan. The owner asked why this needed deciding at all: it does not limit the engine, which stays general; it only orders the work.
+5. **Base plans.** Coordinates only at first, with the engine kept open to a user's DXF later; the PDF plan markups stay, often the better tool.
 
-1. **The stamp for each app (OWN-159).** The GSE app keeps "CALCULATION SKETCH - NOT FOR CONSTRUCTION". What should Document Review's say, if anything?
-2. **Units and scales (OWN-160):** US feet with engineering scales, metres with ratios, or both? (Both is the plan's default.)
-3. **A CAD standard to follow (OWN-161)** (layer names, title block, text styles), or each app's own prefix?
-4. **The first geotech drawing (OWN-162):** the boring location plan (recommended) or the profile?
-5. **Base plans (OWN-163):** will users bring a site plan (DXF or PDF) to draw on, or only coordinates?
-6. **The release word** for planlens 0.22.0 once phase 1 is ready (as for every release).
+Still to come: the release word for planlens 0.22.0 when phase 1 is ready, as for every release.
