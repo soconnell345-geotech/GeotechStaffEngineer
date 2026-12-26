@@ -4991,5 +4991,167 @@
       "BACKLOG INF-16",
       "module_work/inf16/CHECK.md"
     ]
+  },
+  "OWN-159": {
+    "kind": "decision",
+    "ask_who": null,
+    "question": "What stamp should Document Review's drawing sheets carry? (The GSE app keeps \"CALCULATION SKETCH - NOT FOR CONSTRUCTION\".)",
+    "why": "A CAD sheet looks authoritative. The stamp is printed on every sheet and no input can remove it, so it is the plainest guard against a sheet being taken for a construction drawing.",
+    "background": "The drawing engine moves from the GSE app to planlens so Document Review can draw too (PL-53; the app's side is GM-357). The model sends a description of the drawing as data and fixed code draws it as a DXF, a PDF and a PNG, with checks. Each app sets its own stamp text. The GSE app's sheets have carried \"CALCULATION SKETCH - NOT FOR CONSTRUCTION\" since 5.36.0. Document Review's drawings would not be calculation sketches.",
+    "options": [
+      {
+        "label": "\"DRAFT - NOT FOR CONSTRUCTION\" on Document Review's sheets",
+        "effect": "Every Document Review sheet carries that line; the GSE app keeps its own."
+      },
+      {
+        "label": "The GSE app's stamp in both apps",
+        "effect": "Both apps print \"CALCULATION SKETCH - NOT FOR CONSTRUCTION\"."
+      },
+      {
+        "label": "No stamp on Document Review's sheets",
+        "effect": "Document Review's sheets carry no stamp; the GSE app keeps its own."
+      }
+    ],
+    "recommendation": "\"DRAFT - NOT FOR CONSTRUCTION\" on Document Review's sheets: a stamp on every sheet, worded for drawings that are not calculations.",
+    "if_no_answer": "Document Review's sheets carry \"DRAFT - NOT FOR CONSTRUCTION\" when it opts in (phase 5). Nothing changes before then.",
+    "message_to_send": null,
+    "steps": [],
+    "unblocks": [
+      "PL-53"
+    ],
+    "sources": [
+      "BACKLOG.md OWN-159",
+      "BACKLOG.md PL-53, GM-357",
+      "module_work/dxf_drawing_sets/PLAN.md"
+    ]
+  },
+  "OWN-160": {
+    "kind": "decision",
+    "ask_who": null,
+    "question": "Should the drawings use US feet with engineering scales, metres with ratio scales, or both?",
+    "why": "Plans are drawn to a scale people read with a scale rule. US practice uses engineering scales (1\" = 20', 40', 50', 100'); metric practice uses ratios (1:100, 1:200, 1:500).",
+    "background": "The drawing engine moves from the GSE app to planlens so Document Review can draw too (PL-53; the app's side is GM-357). The model sends a description of the drawing as data and fixed code draws it as a DXF, a PDF and a PNG, with checks. Today's engine has only metric ratios, from 1:1 to 1:1000.",
+    "options": [
+      {
+        "label": "Both",
+        "effect": "Feet with engineering scales and metres with ratios; each drawing says which it uses."
+      },
+      {
+        "label": "US feet only",
+        "effect": "Engineering scales only; the metric ratios stay only for the wall sections drawn today."
+      },
+      {
+        "label": "Metres only",
+        "effect": "Ratio scales only, as today."
+      }
+    ],
+    "recommendation": "Both: the work comes in both units, and the engine chooses the scale from the drawing's own units.",
+    "if_no_answer": "Both, as the plan has it.",
+    "message_to_send": null,
+    "steps": [],
+    "unblocks": [
+      "PL-53"
+    ],
+    "sources": [
+      "BACKLOG.md OWN-160",
+      "BACKLOG.md PL-53, GM-357",
+      "module_work/dxf_drawing_sets/PLAN.md"
+    ]
+  },
+  "OWN-161": {
+    "kind": "decision",
+    "ask_who": null,
+    "question": "Should the drawings' layer names and text styles follow a CAD standard, or each app's own names?",
+    "why": "A DXF that lays over an office's other CAD files is easier to use when its layer names follow the office's standard.",
+    "background": "The drawing engine moves from the GSE app to planlens so Document Review can draw too (PL-53; the app's side is GM-357). The model sends a description of the drawing as data and fixed code draws it as a DXF, a PDF and a PNG, with checks. The GSE app's sheets use its own layer names (GSE-BORDER, GSE-SOIL and so on). Each app will set its own layer prefix.",
+    "options": [
+      {
+        "label": "Each app's own names",
+        "effect": "GSE- layers in the GSE app, the same pattern with Document Review's own prefix."
+      },
+      {
+        "label": "The US National CAD Standard's layer names",
+        "effect": "Layers named the way that standard does (a discipline letter, then a major group, such as C-TOPO)."
+      },
+      {
+        "label": "A firm's own standard",
+        "effect": "You send me its layer list and text styles, and the engine follows them."
+      }
+    ],
+    "recommendation": "Each app's own names for now. A standard can be added later as a host setting, without redrawing anything.",
+    "if_no_answer": "Each app's own names.",
+    "message_to_send": null,
+    "steps": [],
+    "unblocks": [
+      "PL-53"
+    ],
+    "sources": [
+      "BACKLOG.md OWN-161",
+      "BACKLOG.md PL-53, GM-357",
+      "module_work/dxf_drawing_sets/PLAN.md"
+    ]
+  },
+  "OWN-162": {
+    "kind": "decision",
+    "ask_who": null,
+    "question": "Which geotechnical drawing comes first: the boring location plan or the subsurface profile?",
+    "why": "It sets the order of the planlens work (plans first, or profiles first) and of the GSE maintainer's drawings on top.",
+    "background": "The drawing engine moves from the GSE app to planlens so Document Review can draw too (PL-53; the app's side is GM-357). The model sends a description of the drawing as data and fixed code draws it as a DXF, a PDF and a PNG, with checks. The boring location plan is drawn from the borings and coordinates in report ingest's DIGGS files; the profile from the logs along a line through borings. The app already has PNG figures for profiles.",
+    "options": [
+      {
+        "label": "The boring location plan",
+        "effect": "Plans are built first in planlens (site coordinates, symbols, legend, north arrow); profiles follow."
+      },
+      {
+        "label": "The subsurface profile",
+        "effect": "Profiles are built first (elevation axis, boring sticks, inferred boundaries); plans follow."
+      }
+    ],
+    "recommendation": "The boring location plan: its data is exact (coordinates), its checks are simple, and it reuses the plan markups' symbols and survey-coordinate fit.",
+    "if_no_answer": "The boring location plan first.",
+    "message_to_send": null,
+    "steps": [],
+    "unblocks": [
+      "PL-53",
+      "GM-357"
+    ],
+    "sources": [
+      "BACKLOG.md OWN-162",
+      "BACKLOG.md PL-53, GM-357",
+      "module_work/dxf_drawing_sets/PLAN.md"
+    ]
+  },
+  "OWN-163": {
+    "kind": "decision",
+    "ask_who": null,
+    "question": "Will users bring a site plan (a DXF or a PDF) to draw the borings on, or only the coordinates?",
+    "why": "Drawing onto a user's own plan means bringing its lines and layers into the sheet, which is a large piece of work of its own.",
+    "background": "The drawing engine moves from the GSE app to planlens so Document Review can draw too (PL-53; the app's side is GM-357). The model sends a description of the drawing as data and fixed code draws it as a DXF, a PDF and a PNG, with checks. planlens can already read a DXF or a PDF, and its plan markups already mark borings onto an existing PDF plan (PL-50).",
+    "options": [
+      {
+        "label": "Coordinates only at first",
+        "effect": "Sheets show the borings, site outline and features from the description; a base plan comes later if asked for."
+      },
+      {
+        "label": "Base plans from the start",
+        "effect": "The first plan drawing also takes a user's DXF as its background."
+      },
+      {
+        "label": "Base plans only",
+        "effect": "Every plan sheet is drawn over a user's base plan."
+      }
+    ],
+    "recommendation": "Coordinates only at first. Where a user has a PDF plan, the plan markups already mark borings onto it.",
+    "if_no_answer": "Coordinates only at first.",
+    "message_to_send": null,
+    "steps": [],
+    "unblocks": [
+      "PL-53"
+    ],
+    "sources": [
+      "BACKLOG.md OWN-163",
+      "BACKLOG.md PL-53, GM-357",
+      "module_work/dxf_drawing_sets/PLAN.md"
+    ]
   }
 }

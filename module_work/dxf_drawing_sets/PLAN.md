@@ -109,9 +109,11 @@ The GSE maintainer's phase 4 changes what its model is shown only if it takes pl
 
 ## Open questions for the owner
 
-1. **The stamp for each app.** The GSE app keeps "CALCULATION SKETCH - NOT FOR CONSTRUCTION". What should Document Review's say, if anything?
-2. **Units and scales:** US feet with engineering scales, metres with ratios, or both? (Both is the plan's default.)
-3. **A firm CAD standard to follow** (layer names, title block, text styles), or each app's own prefix?
-4. **The first geotech drawing:** the boring location plan (recommended) or the profile?
-5. **Base plans:** will users bring a site plan (DXF or PDF) to draw on, or only coordinates?
+On the Backlog Desk as OWN-159 to OWN-163; the sixth comes when phase 1 is ready.
+
+1. **The stamp for each app (OWN-159).** The GSE app keeps "CALCULATION SKETCH - NOT FOR CONSTRUCTION". What should Document Review's say, if anything?
+2. **Units and scales (OWN-160):** US feet with engineering scales, metres with ratios, or both? (Both is the plan's default.)
+3. **A CAD standard to follow (OWN-161)** (layer names, title block, text styles), or each app's own prefix?
+4. **The first geotech drawing (OWN-162):** the boring location plan (recommended) or the profile?
+5. **Base plans (OWN-163):** will users bring a site plan (DXF or PDF) to draw on, or only coordinates?
 6. **The release word** for planlens 0.22.0 once phase 1 is ready (as for every release).
