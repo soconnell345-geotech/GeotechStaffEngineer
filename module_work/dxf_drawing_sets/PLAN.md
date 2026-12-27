@@ -1,6 +1,6 @@
 # Drawing sets as DXF, with planlens as the home: a plan (BACKLOG PL-53, GM-357)
 
-Written 2026-12-24 at the owner's request ("Can my GSE harness draw like this?"). Rewritten 2026-12-26 on the owner's word: the drawing engine moves to planlens, so Document Review can draw too and the visual testing is done here. A plan only: nothing is built yet.
+Written 2026-12-24 at the owner's request ("Can my GSE harness draw like this?"). Rewritten 2026-12-26 on the owner's word: the drawing engine moves to planlens, so Document Review can draw too and the visual testing is done here. Phase 1 was built on the owner's "Start" the same day ("Phase 1 as built", below); phases 2 and 3 are not built.
 
 ## What prompted it
 
@@ -54,7 +54,7 @@ The risk that is left is professional, not technical: a CAD sheet looks authorit
 Nothing in the engine is a fixed kind of drawing: plans, profiles and sections are general parts the model combines for what it is asked to draw. Which geotech drawing is built and tested first is only the order of work.
 
 - `sheet/1`: the app's `drawing_sheet/1`, drawn identically (the same geometry, text and pictures; only the layer names change, to the standard's), so the app's wall sections come out unchanged.
-- Layer names follow the US National CAD Standard (the owner's answer of 2026-12-26), the same in both apps: a discipline letter, a four-letter major group, optional minor groups and a status letter (existing or new, for example). The names come from a printed copy, never from memory: the owner's office standard if it follows the NCS and the owner sends it, otherwise the US Army Corps of Engineers' A/E/C CAD Standard (free, and written to follow the NCS; checked when it is fetched). The app's own `GSE-` names go when it switches (phase 4).
+- Layer names follow the US National CAD Standard (the owner's answer of 2026-12-26), the same in both apps: a discipline letter, a four-letter major group, optional minor groups and a status letter (existing or new, for example). The names come from a printed copy, never from memory: the owner's office standard if it follows the NCS and the owner sends it, otherwise the US Army Corps of Engineers' A/E/C CAD Standard (free, and written to follow the NCS). Read 2026-12-26: Release 6.0 (ERDC/ITL TR-12-6, 2015, from the WBDG site), Appendix A, each name with its page in `planlens/draw/layers.py`; the current Release 6.1 (TR-19-7, 2019) could not be fetched here. The app's own `GSE-` names go when it switches (phase 4).
 - The host sets what is the app's, not planlens': the stamp text (the GSE app's "CALCULATION SKETCH - NOT FOR CONSTRUCTION", Document Review's "DRAFT - NOT FOR CONSTRUCTION"), the default sheet and the title block's fixed fields.
 - The lettering: today's comes from the plotting library's font, which planlens does not require, so planlens ships the DejaVu Sans font files itself (their licence allows it).
 
@@ -71,9 +71,17 @@ Nothing in the engine is a fixed kind of drawing: plans, profiles and sections a
 
 **Sets.** One DXF per sheet and one PDF of all sheets, with sheet numbers and an index in the title blocks. No paper-space layouts, so every CAD program opens a sheet the same way.
 
-**The host tool.** `planlens.review` gets a drawing tool, shown only to a host that asks (`toolkit_options={"drawing": True}`), so no app's tool specification moves until it opts in. It returns the DXF, the PDF, the PNG and the checks.
+**The host tool.** `planlens.review` gets a drawing tool, shown only to a host that asks (`toolkit_options={"draw_sheets": True}`, or its settings; the tool is `draw_dxf_sheet`, named apart from the app's `draw_sheet`), so no app's tool specification moves until it opts in. It returns the DXF, the PDF, the PNG and the checks.
 
 **The plan markups stay.** Marking up a PDF plan the user already has (since 0.19.0) is often the better tool, and stays as it is. The drawing tool's description says which to use: mark up a plan that exists, draw a sheet that does not.
+
+## Phase 1 as built (planlens, 2026-12-26)
+
+- `planlens/draw/`: the engine, its layers, its checks, `SheetStyle` (stamp, sheet size, title fields), DejaVu Sans; `planlens/draw/DESIGN.md` says how it works.
+- **Same drawings as the app's.** `compare_port.py` here draws nine descriptions with both engines, four of them full wall sections: the same entities and the same picture, pixel for pixel. (ezdxf nudges each hatch's origin at random, so both are drawn from the same starting point; planlens now always does, so a sheet draws the same every time.)
+- **Checks** (`checks.py`): audit, layers, lettering height, read-back part by part, scale bar and border refuse a sheet; label collisions (text on text, or a line through a label) and an empty title block are said. On the app's wall layouts the label check found two real faults, for the GSE maintainer (GM-357): the "75" cover dimension under the ground line in front of the tall, long-heel wall, and the "400" key width cut by the base's extension line on the front-batter wall with a key.
+- **Limits.** A sheet that takes longer than 60 s to draw is refused; a wall section takes about 1 s.
+- **Pillow** is needed for the PDF and the PNG (ezdxf's drawing add-on imports it). The apps have it; planlens has a new optional extra, `planlens[draw]`, and says so plainly where it is missing.
 
 ## The checks, before anything is handed over
 
